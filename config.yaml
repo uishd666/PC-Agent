@@ -1,0 +1,19 @@
+base:
+  device: "cpu"
+  model_path: "models/whisper-tiny"
+  language: 'zh'
+  duration: 5
+
+  pvporcupine:
+    access_key: "arFis5YEGqQB2xE77ZVPiqRtNpFB0m+9jv5VKqa+hCa/Ds73Myh/2g=="
+    key_words: ['来人']
+
+    keyword_paths: ["models/来人_zh_linux_v4_0_0.ppn"]
+    model_path: "models/porcupine_params_zh.pv"
+
+llm:
+  max_tokens: 8196
+  temperature: 0.65
+  model: "THUDM/GLM-4-9B-0414"
+
+  system_prompt: "core/system_prompt.md"
