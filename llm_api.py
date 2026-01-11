@@ -1,11 +1,7 @@
 from openai import OpenAI
 import os
-from dotenv import load_dotenv
 from typing import List, Dict, Generator
 import yaml
-
-# 加载环境变量
-load_dotenv()
 
 class GLMChat:
     def __init__(self):
@@ -19,9 +15,13 @@ class GLMChat:
         prompt_path = config['llm']["system_prompt"]
         with open(prompt_path, "r") as f:
             self.system_prompt = f.read()
+
         self.conversation_history = [
-            {"role": "system", "content": self.system_prompt}
+            {"role": "system", "content": self.system_prompt},
+            {"role": "user", "content": "好友列表: {}".format(str(config['llm']["contract_list"]))}
         ]
+        self.init_history = self.conversation_history.copy()
+
     
     def chat_stream(self, 
                     model: str,
@@ -45,7 +45,7 @@ class GLMChat:
         self.conversation_history.append({"role": "user", "content": user_input})
         
         # 准备消息
-        messages = self.conversation_history[-10:]  # 保留最近10条消息
+        messages = self.conversation_history[:]
         
         response = self.client.chat.completions.create(
             model=model,
@@ -94,7 +94,7 @@ class GLMChat:
     
     def reset_conversation(self):
         """重置对话历史"""
-        self.conversation_history = []
+        self.conversation_history = self.init_history.copy()
     
     def get_history(self) -> List[Dict]:
         """获取对话历史"""

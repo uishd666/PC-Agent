@@ -5,7 +5,6 @@ base:
   duration: 5
 
   pvporcupine:
-    access_key: "arFis5YEGqQB2xE77ZVPiqRtNpFB0m+9jv5VKqa+hCa/Ds73Myh/2g=="
     key_words: ['来人']
 
     keyword_paths: ["models/来人_zh_linux_v4_0_0.ppn"]
@@ -15,5 +14,12 @@ llm:
   max_tokens: 8196
   temperature: 0.65
   model: "THUDM/GLM-4-9B-0414"
+  # model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
 
   system_prompt: "core/system_prompt.md"
+  contract_list: ['豆大王', "带伞侍卫", "文件传输助手"]
+
+operation:
+  search_box: [255, 88]
+  choose_contact_user: [303, 243]
+  input_textarea: [627, 1011]

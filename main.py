@@ -1,8 +1,14 @@
 import pvporcupine
 from pvrecorder import PvRecorder
 import yaml
+import os
 from audio2text import record_and_transcribe, setup_whisper_model
 from llm_api import GLMChat
+import core.utils as ex_utils
+from core import WeChatAutomation
+from dotenv import load_dotenv
+# 加载环境变量
+load_dotenv()
 
 glm = GLMChat()
 
@@ -13,7 +19,7 @@ model_path = config["base"]["model_path"]
 device = config["base"]["device"]
 model, processor = setup_whisper_model(model_path, device)
 
-access_key = config["base"]["pvporcupine"]["access_key"]
+access_key = os.getenv("PVPORCUPINE_ACCESS_KEY")
 keyword_paths = config["base"]["pvporcupine"]["keyword_paths"]
 model_path = config["base"]["pvporcupine"]["model_path"]
 
@@ -22,7 +28,13 @@ porcupine = pvporcupine.create(
     keyword_paths=keyword_paths,
     model_path=model_path
 )
+# porcupine = pvporcupine.create(
+#     access_key=access_key, 
+#     keywords=["hey siri"]
+# )
 recoder = PvRecorder(device_index=-1, frame_length=porcupine.frame_length)
+
+wechat = WeChatAutomation(config['operation'])
 
 try:
     recoder.start()
@@ -38,19 +50,36 @@ try:
                 processor=processor,
                 show_result=True
             )
-            print(f"返回的文本: {text}")
 
-            # 调用GLM API
-            full_response = ""
-            for chunk in glm.chat_stream(
-                model=config["llm"]["model"],
-                user_input=text,
-                temperature=config["llm"]["temperature"],
-                max_tokens=config["llm"]["max_tokens"]
-            ):
-                print(chunk, end="", flush=True)
-                full_response += chunk
-            print()
+            while True:
+                # 调用GLM API
+                full_response = ""
+                for chunk in glm.chat_stream(
+                    model=config["llm"]["model"],
+                    user_input=text,
+                    temperature=config["llm"]["temperature"],
+                    max_tokens=config["llm"]["max_tokens"]
+                ):
+                    print(chunk, end="", flush=True)
+                    full_response += chunk
+                print()
+
+                # 逻辑处理
+                if "Task-Over".lower() in full_response.lower():
+                    glm.reset_conversation()
+                    break
+
+                misture_response, misture_type = ex_utils.misture_process(full_response)
+                
+                if misture_type == 3:
+                    # 联系人+消息内容，结束本次交互
+                    glm.reset_conversation()
+                    wechat.send_message(misture_response[0], misture_response[1])
+                    break
+
+                if misture_type != 0:
+                    text = str(misture_response)
+
             print("唤醒词监听中...")
 
 
